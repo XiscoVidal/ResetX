@@ -21,6 +21,7 @@ desktop.ini
 # Runtime / local
 data/config.json
 data/tweak_state.json
+data/hardware_cache.json
 
 # Dev scratch
 scratch/

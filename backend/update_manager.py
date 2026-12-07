@@ -9,8 +9,7 @@ import tempfile
 import threading
 from typing import Callable, Optional
 
-import requests
-
+from backend import net
 from version import GITHUB_RELEASES_API, INSTALLER_ASSET_NAME, __version__
 
 
@@ -35,13 +34,9 @@ class UpdateManager:
         def _worker():
             info = None
             try:
-                resp = requests.get(
-                    GITHUB_RELEASES_API,
-                    timeout=12,
-                    headers={"Accept": "application/vnd.github+json", "User-Agent": "ResetX-Updater"},
-                )
-                if resp.status_code == 200:
-                    data = resp.json()
+                data = net.get_json(GITHUB_RELEASES_API, timeout=12,
+                                    headers={"Accept": "application/vnd.github+json"})
+                if data:
                     tag = (data.get("tag_name") or "").lstrip("v")
                     if is_newer(tag, __version__):
                         url = None
@@ -67,14 +62,10 @@ class UpdateManager:
         try:
             if on_progress:
                 on_progress("Descargando actualización…")
-            resp = requests.get(url, timeout=120, stream=True)
-            resp.raise_for_status()
             fd, path = tempfile.mkstemp(suffix="-ResetX-Setup.exe")
             os.close(fd)
-            with open(path, "wb") as f:
-                for chunk in resp.iter_content(65536):
-                    if chunk:
-                        f.write(chunk)
+            if net.download(url, path, timeout=120) < 1024 * 1024:
+                raise OSError("Descarga incompleta")
             if on_progress:
                 on_progress("Instalando…")
             flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0

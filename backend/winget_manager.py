@@ -3,6 +3,7 @@ import re
 import subprocess
 import tempfile
 import threading
+import unicodedata
 
 _BETA_ID_RE = re.compile(r"(?i)(\.beta|\.preview|\.insider|\.canary|\.nightly|cfbeta)")
 _MSSTORE_ID_RE = re.compile(r"^(9N|XP)[A-Z0-9]", re.I)
@@ -28,6 +29,9 @@ class WingetManager:
         self._lock = threading.Lock()
         self._outdated_ids: set[str] = set()
         self._load_callbacks: list = []
+        self._family_cache: dict[str, str] = {}
+        self._arp_names: dict[str, dict] = {}
+        self.last_verified: bool | None = None
 
         if self.is_available:
             threading.Thread(target=self._load_installed_apps, daemon=True).start()
@@ -69,37 +73,56 @@ class WingetManager:
         except Exception:
             return False
 
+    @staticmethod
+    def _parse_table(output: str) -> list[list[str]]:
+        """Parte la tabla de ``winget list/search`` por las posiciones de la cabecera.
+
+        winget alinea por ancho visual, así que los caracteres anchos (CJK, emoji)
+        ocupan dos columnas y hay que contarlos para no desplazar Id/Versión.
+        """
+        lines = [ln.split("\r")[-1] for ln in output.replace("\r\n", "\n").split("\n")]
+        sep = next((i for i, ln in enumerate(lines) if ln.startswith("---")), None)
+        if not sep:
+            return []
+        starts = [m.start() for m in re.finditer(r"\S+", lines[sep - 1])]
+        rows = []
+        for line in lines[sep + 1:]:
+            if not line.strip():
+                continue
+            cum, width = [], 0
+            for ch in line:
+                cum.append(width)
+                width += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+            idx = [next((i for i, w in enumerate(cum) if w >= s), len(line)) for s in starts] + [len(line)]
+            rows.append([line[idx[i]:idx[i + 1]].strip() for i in range(len(starts))])
+        return rows
+
     def _load_installed_apps(self):
+        apps: dict[str, dict] = {}
+        names: dict[str, dict] = {}
         try:
             result = subprocess.run(
-                ["winget", "list", "--accept-source-agreements"],
+                ["winget", "list", "--accept-source-agreements", "--disable-interactivity"],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 creationflags=subprocess.CREATE_NO_WINDOW,
+                timeout=180,
             )
-            lines = result.stdout.split("\n")
-            start_parsing = False
-            for line in lines:
-                if line.startswith("---"):
-                    start_parsing = True
+            for row in self._parse_table(result.stdout):
+                if len(row) < 3 or not row[1]:
                     continue
-                if start_parsing and line.strip():
-                    parts = re.split(r"\s{2,}", line.strip())
-                    if len(parts) >= 3:
-                        app_id = parts[1].lower()
-                        version = parts[2]
-                        available = None
-                        if len(parts) > 4 and parts[4] == "winget":
-                            available = parts[3]
-                        elif len(parts) == 4 and parts[3] != "winget" and parts[2] != parts[3]:
-                            available = parts[3]
-                        self.installed_apps[app_id] = {
-                            "version": version,
-                            "available": available,
-                        }
+                available = row[3] if len(row) >= 5 and row[3] else None
+                entry = {"version": row[2], "available": available}
+                apps[row[1].lower()] = entry
+                if row[1].upper().startswith("ARP\\") and row[0]:
+                    names[row[0].lower()] = {**entry, "id": row[1]}
         except Exception as e:
             print("Error cargando winget list:", e)
         finally:
+            self.installed_apps = apps
+            self._arp_names = names
             self.is_loaded = True
             self._rebuild_outdated_cache()
             callbacks = list(self._load_callbacks)
@@ -111,21 +134,76 @@ class WingetManager:
                     pass
 
     def refresh_installed(self):
-        self.is_loaded = False
-        self.installed_apps = {}
+        """Recarga en segundo plano conservando la lista anterior mientras tanto."""
         if self.is_available:
             threading.Thread(target=self._load_installed_apps, daemon=True).start()
 
-    def get_app_info(self, app_id):
+    @staticmethod
+    def _family_regex(template: str) -> re.Pattern:
+        return re.compile("^" + re.escape(template).replace(r"\{n\}", r"(\d+)") + "$", re.I)
+
+    def installed_family_member(self, template: str) -> str | None:
+        """ID instalado más reciente de una familia (p. ej. Python.Python.3.{n})."""
+        rx = self._family_regex(template)
+        best = None
+        for app_id in self.installed_apps:
+            m = rx.match(app_id)
+            if m and (best is None or int(m.group(1)) > best[0]):
+                best = (int(m.group(1)), app_id)
+        return best[1] if best else None
+
+    def resolve_family(self, template: str, on_log=None) -> str | None:
+        """Última versión estable publicada de una familia de IDs versionados."""
+        key = template.lower()
+        if key in self._family_cache:
+            return self._family_cache[key]
+        query = template.split("{n}")[0]
+        try:
+            result = subprocess.run(
+                ["winget", "search", "--id", query, "--source", "winget",
+                 "--accept-source-agreements", "--disable-interactivity"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                creationflags=subprocess.CREATE_NO_WINDOW, timeout=60,
+            )
+        except Exception:
+            return None
+        rx = self._family_regex(template)
+        best = None
+        for row in self._parse_table(result.stdout):
+            if len(row) < 3:
+                continue
+            m = rx.match(row[1])
+            if not m or re.search(r"[a-z]", row[2], re.I):
+                continue
+            n = int(m.group(1))
+            if best is None or n > best[0]:
+                best = (n, row[1])
+        resolved = best[1] if best else None
+        if resolved:
+            self._family_cache[key] = resolved
+            if on_log:
+                on_log(f"  ✓ Última versión estable: {resolved}")
+        return resolved
+
+    def get_app_info(self, app_id, family: str | None = None, name: str | None = None):
+        """Estado de una app. ``name`` cubre programas instalados fuera de winget
+        que aparecen como ``ARP\\…`` con su nombre visible."""
         if not self.is_available:
             return {"status": "unavailable"}
         if not self.is_loaded:
             return {"status": "loading"}
         app_id_lower = app_id.lower()
-        if app_id_lower in self.installed_apps:
-            data = self.installed_apps[app_id_lower]
+        if family and app_id_lower not in self.installed_apps:
+            app_id_lower = self.installed_family_member(family) or app_id_lower
+        data = self.installed_apps.get(app_id_lower)
+        if data is None and name:
+            data = self._arp_names.get(name.lower())
+            if data is not None:
+                return {"status": "installed", "id": data["id"], "version": data["version"], "available": None}
+        if data is not None:
             return {
                 "status": "installed",
+                "id": app_id_lower,
                 "version": data["version"],
                 "available": data["available"],
             }
@@ -294,7 +372,7 @@ class WingetManager:
             ok, output = self._run_winget_process(args, on_log=on_log, collect_output=True)
             last_output = output
             if self._install_succeeded(ok, output):
-                self._verify_installed(winget_id, on_log=on_log)
+                self.last_verified = self._verify_installed(winget_id, on_log=on_log)
                 return True, output
 
         return False, last_output or "Todos los intentos de instalación fallaron"
@@ -308,16 +386,8 @@ class WingetManager:
             on_log(f"  ↳ Descarga directa (sin winget)…")
             on_log(f"  ✓ URL: {url[:100]}{'…' if len(url) > 100 else ''}")
         try:
-            import requests
+            from backend import net
 
-            resp = requests.get(
-                url,
-                timeout=180,
-                stream=True,
-                headers={"User-Agent": "ResetX/2.3.0"},
-                allow_redirects=True,
-            )
-            resp.raise_for_status()
             lower = url.lower()
             if lower.endswith(".msi"):
                 suffix = ".msi"
@@ -327,15 +397,8 @@ class WingetManager:
                 suffix = ".exe"
             fd, path = tempfile.mkstemp(suffix=suffix, prefix="resetx_install_")
             os.close(fd)
-            total = 0
-            with open(path, "wb") as f:
-                for chunk in resp.iter_content(65536):
-                    if self._cancel_requested:
-                        break
-                    if chunk:
-                        f.write(chunk)
-                        total += len(chunk)
-            if self._cancel_requested:
+            total = net.download(url, path, timeout=180, cancel=lambda: self._cancel_requested)
+            if total < 0 or self._cancel_requested:
                 return False, "Cancelado"
 
             if total < 102400:
@@ -406,6 +469,7 @@ class WingetManager:
                     on_progress(idx, total, catalog_id)
                 if on_log:
                     on_log(f"\n▶ Instalando {name}  ({idx + 1}/{total})…")
+                verified = None
 
                 if install_mode == "office_c2r":
                     if on_log:
@@ -418,9 +482,13 @@ class WingetManager:
                         on_log(f"  Modo: descarga directa")
                     ok, last_line = self.install_direct(download_url, name, on_log=on_log)
                 else:
+                    if spec.get("family"):
+                        winget_id = self.resolve_family(spec["family"], on_log=on_log) or winget_id
                     if on_log:
                         on_log(f"  ID winget: {winget_id}")
+                    self.last_verified = None
                     ok, last_line = self._install_with_retries(winget_id, name, opts, on_log=on_log)
+                    verified = self.last_verified
                     if not ok and download_url:
                         if on_log:
                             on_log("  ↳ Winget falló — probando descarga directa…")
@@ -429,11 +497,14 @@ class WingetManager:
                             ok, last_line = ok2, last2
 
                 label = "✅ OK" if ok else ("⚠️ Cancelado" if self._cancel_requested else "❌ Falló")
+                if ok and verified is False:
+                    label = "✅ OK (winget aún no lo detecta; puede requerir reiniciar sesión)"
                 if on_log:
                     on_log(f"  {label} — {name}\n")
                 results.append({
                     "id": catalog_id,
                     "ok": ok,
+                    "verified": verified,
                     "msg": last_line,
                     "download_page": spec.get("download_page"),
                     "download_url": download_url if not ok else None,
@@ -462,6 +533,8 @@ class WingetManager:
                 winget_id = spec.get("winget_id") or spec.get("catalog_id") or spec.get("id")
                 catalog_id = spec.get("catalog_id") or winget_id
                 name = spec.get("name") or winget_id
+                if spec.get("family"):
+                    winget_id = self.installed_family_member(spec["family"]) or winget_id
                 source = self._resolve_source(winget_id, spec.get("source"))
 
                 if on_progress:
@@ -529,12 +602,10 @@ class WingetManager:
         force: bool = False,
         silent: bool = True,
     ) -> list[str]:
-        args = [
-            "winget", "uninstall", "--id", app_id, "-e",
-            "--source", source,
-            "--scope", scope,
-            "--accept-source-agreements",
-        ]
+        args = ["winget", "uninstall", "--id", app_id, "-e"]
+        if not app_id.upper().startswith(("ARP\\", "MSIX\\")):
+            args += ["--source", source]
+        args += ["--scope", scope, "--accept-source-agreements"]
         if silent:
             args.extend(["--silent", "--disable-interactivity"])
         if purge:

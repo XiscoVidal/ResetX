@@ -2,7 +2,7 @@
 ; Requiere Inno Setup 6: https://jrsoftware.org/isinfo.php
 
 #define MyAppName "ResetX"
-#define MyAppVersion "2.3.0"
+#define MyAppVersion "2.4.0"
 #define MyAppPublisher "XiscoVidal"
 #define MyAppExeName "ResetX.exe"
 #define MyAppURL "https://github.com/XiscoVidal/ResetX"
@@ -20,12 +20,17 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=dist
 OutputBaseFilename=ResetX-Setup
-Compression=lzma2
+Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=assets\resetx.ico
 ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=admin
 UninstallDisplayIcon={app}\{#MyAppExeName}
+
+[InstallDelete]
+; Versiones anteriores dejaban archivos que ya no existen (iconos, DLLs sin usar)
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"

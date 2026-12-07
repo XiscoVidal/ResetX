@@ -1,6 +1,95 @@
 {
   "categorias": [
     {
+      "id": "essentials",
+      "nombre": "🧱 Esenciales",
+      "apps": [
+        {
+          "id": "Microsoft.VCRedist.2015+.x64",
+          "nombre": "Visual C++ 2015-2022 x64",
+          "desc": "Runtime C++ que necesitan casi todos los juegos y programas",
+          "size": "25 MB",
+          "dominio": "microsoft.com"
+        },
+        {
+          "id": "Microsoft.VCRedist.2015+.x86",
+          "nombre": "Visual C++ 2015-2022 x86",
+          "desc": "Runtime C++ para programas de 32 bits",
+          "size": "14 MB",
+          "dominio": "microsoft.com"
+        },
+        {
+          "id": "Microsoft.DotNet.DesktopRuntime",
+          "nombre": ".NET Desktop Runtime",
+          "desc": "Runtime .NET para apps de escritorio (última versión)",
+          "size": "55 MB",
+          "dominio": "dotnet.microsoft.com",
+          "winget_id": "Microsoft.DotNet.DesktopRuntime.10",
+          "winget_family": "Microsoft.DotNet.DesktopRuntime.{n}"
+        },
+        {
+          "id": "EclipseAdoptium.Temurin.JRE",
+          "nombre": "Java (Temurin JRE)",
+          "desc": "Runtime de Java OpenJDK (última versión)",
+          "size": "0.4 GB",
+          "dominio": "adoptium.net",
+          "rating": "⭐⭐⭐⭐",
+          "winget_id": "EclipseAdoptium.Temurin.25.JRE",
+          "winget_family": "EclipseAdoptium.Temurin.{n}.JRE"
+        },
+        {
+          "id": "Microsoft.DirectX",
+          "nombre": "DirectX (End-User Runtime)",
+          "desc": "Bibliotecas DirectX 9-11 para juegos antiguos",
+          "size": "100 MB",
+          "dominio": "microsoft.com",
+          "install_silent": false
+        },
+        {
+          "id": "Microsoft.XNARedist",
+          "nombre": "XNA Framework 4.0",
+          "desc": "Necesario para juegos indie como Terraria o Stardew Valley",
+          "size": "7 MB",
+          "dominio": "microsoft.com"
+        },
+        {
+          "id": "Microsoft.EdgeWebView2Runtime",
+          "nombre": "WebView2 Runtime",
+          "desc": "Motor web que usan muchas apps modernas (y ResetX)",
+          "size": "180 MB",
+          "dominio": "microsoft.com"
+        },
+        {
+          "id": "Microsoft.PowerShell",
+          "nombre": "PowerShell 7",
+          "desc": "La versión moderna de PowerShell",
+          "size": "110 MB",
+          "dominio": "microsoft.com"
+        },
+        {
+          "id": "Adobe.Acrobat.Reader.64-bit",
+          "nombre": "Adobe Acrobat Reader",
+          "desc": "Lector de PDF oficial con firmas y formularios",
+          "size": "600 MB",
+          "dominio": "adobe.com"
+        },
+        {
+          "id": "SumatraPDF.SumatraPDF",
+          "nombre": "SumatraPDF",
+          "desc": "Lector de PDF, ePub y cómics ultraligero",
+          "size": "15 MB",
+          "dominio": "sumatrapdfreader.org"
+        },
+        {
+          "id": "CodecGuide.K-LiteCodecPack.Standard",
+          "nombre": "K-Lite Codec Pack",
+          "desc": "Códecs para reproducir cualquier vídeo",
+          "size": "60 MB",
+          "dominio": "codecguide.com"
+        }
+      ]
+    },
+    {
       "id": "gaming",
       "nombre": "🎮 Gaming",
       "apps": [
@@ -123,6 +212,20 @@
           "size": "0.1 GB",
           "dominio": "prismlauncher.org",
           "rating": "⭐⭐⭐⭐⭐"
+        },
+        {
+          "id": "HeroicGamesLauncher.HeroicGamesLauncher",
+          "nombre": "Heroic",
+          "desc": "Epic, GOG y Amazon Games en un solo launcher",
+          "size": "300 MB",
+          "dominio": "heroicgameslauncher.com"
+        },
+        {
+          "id": "Parsec.Parsec",
+          "nombre": "Parsec",
+          "desc": "Juega en remoto o en cooperativo a baja latencia",
+          "size": "40 MB",
+          "dominio": "parsec.app"
         }
       ]
     },
@@ -221,6 +324,27 @@
           "size": "0.1 GB",
           "dominio": "ditto-cp.sourceforge.io",
           "rating": "⭐⭐⭐⭐⭐"
+        },
+        {
+          "id": "Mozilla.Thunderbird",
+          "nombre": "Thunderbird",
+          "desc": "Cliente de correo libre de Mozilla",
+          "size": "250 MB",
+          "dominio": "thunderbird.net"
+        },
+        {
+          "id": "OpenWhisperSystems.Signal",
+          "nombre": "Signal",
+          "desc": "Mensajería privada cifrada",
+          "size": "400 MB",
+          "dominio": "signal.org"
+        },
+        {
+          "id": "LocalSend.LocalSend",
+          "nombre": "LocalSend",
+          "desc": "Envía archivos al móvil u otro PC por WiFi",
+          "size": "30 MB",
+          "dominio": "localsend.org"
         }
       ]
     },
@@ -262,19 +386,13 @@
         },
         {
           "id": "Python.Python.3.13",
-          "nombre": "Python 3.13",
+          "nombre": "Python 3",
           "desc": "Lenguaje de programación (última estable)",
           "size": "0.3 GB",
           "dominio": "python.org",
-          "rating": "⭐⭐⭐⭐⭐"
-        },
-        {
-          "id": "Oracle.JavaRuntimeEnvironment",
-          "nombre": "Java",
-          "desc": "Entorno Java",
-          "size": "0.4 GB",
-          "dominio": "java.com",
-          "rating": "⭐⭐⭐⭐"
+          "rating": "⭐⭐⭐⭐⭐",
+          "winget_family": "Python.Python.3.{n}",
+          "winget_id": "Python.Python.3.14"
         },
         {
           "id": "Docker.DockerDesktop",
@@ -394,7 +512,8 @@
           "desc": "Servidor de Base de Datos",
           "size": "0.8 GB",
           "dominio": "postgresql.org",
-          "rating": "⭐⭐⭐⭐⭐"
+          "rating": "⭐⭐⭐⭐⭐",
+          "winget_family": "PostgreSQL.PostgreSQL.{n}"
         },
         {
           "id": "Anthropic.Claude",
@@ -413,12 +532,13 @@
           "rating": "⭐⭐⭐⭐⭐"
         },
         {
-          "id": "Google.AntigravityIDE",
+          "id": "Google.Antigravity",
           "nombre": "Antigravity",
           "desc": "Agentic IDE",
           "size": "0.5 GB",
           "dominio": "google.com",
-          "rating": "⭐⭐⭐⭐⭐"
+          "rating": "⭐⭐⭐⭐⭐",
+          "winget_id": "Google.Antigravity"
         },
         {
           "id": "OpenAI.Codex",
@@ -430,11 +550,12 @@
         },
         {
           "id": "Microsoft.VisualStudio.2022.Community",
-          "nombre": "Visual Studio",
+          "nombre": "Visual Studio Community",
           "desc": "IDE Microsoft",
           "size": "2.5 GB",
           "dominio": "visualstudio.microsoft.com",
-          "rating": "⭐⭐⭐⭐⭐"
+          "rating": "⭐⭐⭐⭐⭐",
+          "winget_id": "Microsoft.VisualStudio.Community"
         },
         {
           "id": "Ollama.Ollama",
@@ -579,6 +700,27 @@
           "size": "4.0 GB",
           "dominio": "adobe.com",
           "rating": "⭐⭐⭐⭐⭐"
+        },
+        {
+          "id": "clsid2.mpc-hc",
+          "nombre": "MPC-HC",
+          "desc": "Reproductor de vídeo ligero y clásico",
+          "size": "40 MB",
+          "dominio": "github.com/clsid2/mpc-hc"
+        },
+        {
+          "id": "PeterPawlowski.foobar2000",
+          "nombre": "foobar2000",
+          "desc": "Reproductor de música ligero y potente",
+          "size": "15 MB",
+          "dominio": "foobar2000.org"
+        },
+        {
+          "id": "DuongDieuPhap.ImageGlass",
+          "nombre": "ImageGlass",
+          "desc": "Visor de imágenes rápido (sustituye a Fotos)",
+          "size": "60 MB",
+          "dominio": "imageglass.org"
         }
       ]
     },
@@ -966,6 +1108,34 @@
           "dominio": "dev47apps.com",
           "rating": "⭐⭐⭐⭐",
           "winget_id": "dev47apps.DroidCam"
+        },
+        {
+          "id": "Flow-Launcher.Flow-Launcher",
+          "nombre": "Flow Launcher",
+          "desc": "Lanzador rápido tipo Spotlight",
+          "size": "120 MB",
+          "dominio": "flowlauncher.com"
+        },
+        {
+          "id": "Greenshot.Greenshot",
+          "nombre": "Greenshot",
+          "desc": "Capturas de pantalla con anotaciones",
+          "size": "5 MB",
+          "dominio": "getgreenshot.org"
+        },
+        {
+          "id": "BleachBit.BleachBit",
+          "nombre": "BleachBit",
+          "desc": "Limpieza profunda de cachés y privacidad",
+          "size": "50 MB",
+          "dominio": "bleachbit.org"
+        },
+        {
+          "id": "AutoHotkey.AutoHotkey",
+          "nombre": "AutoHotkey",
+          "desc": "Atajos y automatizaciones de teclado",
+          "size": "10 MB",
+          "dominio": "autohotkey.com"
         }
       ]
     },
@@ -1151,6 +1321,20 @@
           "size": "0.3 GB",
           "dominio": "brave.com",
           "rating": "⭐⭐⭐⭐"
+        },
+        {
+          "id": "Vivaldi.Vivaldi",
+          "nombre": "Vivaldi",
+          "desc": "Navegador muy personalizable",
+          "size": "300 MB",
+          "dominio": "vivaldi.com"
+        },
+        {
+          "id": "LibreWolf.LibreWolf",
+          "nombre": "LibreWolf",
+          "desc": "Firefox centrado en privacidad",
+          "size": "250 MB",
+          "dominio": "librewolf.net"
         }
       ]
     },

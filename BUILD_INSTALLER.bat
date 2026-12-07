@@ -21,6 +21,7 @@ if errorlevel 1 goto :error
 echo.
 echo Generando iconos y metadatos...
 python scripts\generate_icons.py
+python scripts\build_app_icons.py
 python scripts\generate_version_info.py
 if errorlevel 1 goto :error
 

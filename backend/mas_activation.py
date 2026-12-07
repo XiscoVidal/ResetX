@@ -318,13 +318,10 @@ try {{
 
     @staticmethod
     def _download_aio_to_downloads() -> str:
-        import requests
+        from backend import net
 
         downloads = os.path.join(os.path.expanduser("~"), "Downloads")
         os.makedirs(downloads, exist_ok=True)
         path = os.path.join(downloads, "MAS_AIO.cmd")
-        resp = requests.get(MAS_AIO_URL, timeout=90, headers={"User-Agent": "ResetX-MAS"})
-        resp.raise_for_status()
-        with open(path, "wb") as f:
-            f.write(resp.content)
+        net.download(MAS_AIO_URL, path, timeout=90)
         return path

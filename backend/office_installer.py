@@ -85,25 +85,13 @@ def install_office_c2r(
     config_path = os.path.join(work_dir, "config.xml")
 
     try:
-        import requests
+        from backend import net
 
         if on_log:
             on_log(f"  ↳ Descargando {OFFICE_SETUP_URL}…")
-        resp = requests.get(
-            OFFICE_SETUP_URL,
-            timeout=300,
-            stream=True,
-            headers={"User-Agent": "ResetX-Office"},
-        )
-        resp.raise_for_status()
-        total = 0
-        with open(setup_path, "wb") as f:
-            for chunk in resp.iter_content(65536):
-                if cancel_check():
-                    return False, "Cancelado"
-                if chunk:
-                    f.write(chunk)
-                    total += len(chunk)
+        total = net.download(OFFICE_SETUP_URL, setup_path, timeout=300, cancel=cancel_check)
+        if total < 0:
+            return False, "Cancelado"
         if on_log:
             on_log(f"  ✓ Bootstrapper descargado ({total // 1024} KB)")
 

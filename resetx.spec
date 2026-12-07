@@ -9,7 +9,6 @@ icon_file = os.path.join(project_dir, "assets", "resetx.ico")
 version_file = os.path.join(project_dir, "build", "version_info.txt")
 
 datas = [
-    (os.path.join(project_dir, "assets"), "assets"),
     (os.path.join(project_dir, "webui"), "webui"),
     (os.path.join(project_dir, "data", "apps_database.json"), "data"),
     (os.path.join(project_dir, "backend", "LHM"), os.path.join("backend", "LHM")),
@@ -25,8 +24,13 @@ hiddenimports = [
     "backend.api",
     "backend.mas_activation",
     "backend.update_manager",
+    "backend.startup_manager",
+    "backend.net",
+    "backend.office_installer",
 ]
-hiddenimports += collect_submodules("webview")
+hiddenimports += [m for m in collect_submodules("webview")
+                  if not m.startswith(("webview.platforms.gtk", "webview.platforms.qt", "webview.platforms.cocoa",
+                                       "webview.platforms.android", "webview.platforms.cef"))]
 
 a = Analysis(
     [os.path.join(project_dir, "main.py")],
@@ -37,7 +41,14 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["tkinter", "customtkinter", "PIL"],
+    excludes=[
+        "tkinter", "customtkinter", "PIL", "numpy",
+        "requests", "urllib3", "charset_normalizer", "idna", "certifi", "cryptography",
+        "setuptools", "pkg_resources", "distutils", "lib2to3", "pydoc_data",
+        "unittest", "doctest", "xmlrpc", "sqlite3", "curses",
+        "webview.platforms.gtk", "webview.platforms.qt", "webview.platforms.cocoa",
+        "webview.platforms.android", "webview.platforms.cef",
+    ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,
